@@ -17,6 +17,45 @@ pytest-azurepipelines
 .. image:: https://anaconda.org/conda-forge/pytest-azurepipelines/badges/version.svg
      :target: https://anaconda.org/conda-forge/pytest-azurepipelines
 
+.. warning::
+
+   **This project is archived and no longer maintained. Use** `pytest-nunit`_ **with the built-in Azure Pipelines tasks instead.**
+
+   pytest-azurepipelines was a thin wrapper around pytest-nunit. To migrate, replace
+   ``pytest-azurepipelines`` with ``pytest-nunit``, write the results file explicitly and
+   publish it with the ``PublishTestResults@2`` task:
+
+   .. code-block:: yaml
+
+     - script: |
+         python -m pip install --upgrade pip
+         pip install pytest pytest-nunit pytest-cov
+         pip install -e .
+       displayName: 'Install dependencies'
+
+     - script: |
+         python -m pytest tests/ --nunit-xml=test-output.xml --cov=my_project --cov-report=xml
+       displayName: 'pytest'
+
+     - task: PublishTestResults@2
+       condition: succeededOrFailed()
+       inputs:
+         testResultsFormat: 'NUnit'
+         testResultsFiles: 'test-output.xml'
+         testRunTitle: 'Pytest results'
+
+     - task: PublishCodeCoverageResults@2
+       condition: succeededOrFailed()
+       inputs:
+         summaryFileLocation: 'coverage.xml'
+
+   Omit ``pytest-cov``, the ``--cov`` flags and the coverage task if you don't need coverage.
+   The ``record_pipelines_property`` and ``add_pipelines_attachment`` fixtures map to
+   pytest-nunit's ``record_nunit_property`` and ``add_nunit_attachment``, and
+   ``--test-run-title`` maps to the task's ``testRunTitle`` input.
+
+.. _`pytest-nunit`: https://github.com/pytest-dev/pytest-nunit
+
 Making Pytest easier to use with Microsoft Azure Pipelines.
 
 Just run pytest with this plugin and see your test results in the Azure Pipelines UI!
